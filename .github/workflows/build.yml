@@ -1,10 +1,10 @@
-name: Build PDF Reader 1.1
+name: Build PDF Reader 1.2
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'pdf-reader-touch-v1.1.zip'
+      - 'pdf-reader-v1.2.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Extract source ZIP
         run: |
-          unzip -q pdf-reader-touch-v1.1.zip -d extracted-project
+          unzip -q pdf-reader-v1.2.zip -d extracted-project
           test -f extracted-project/settings.gradle.kts
 
       - name: Use Google-hosted Maven Central mirror
@@ -53,15 +53,15 @@ jobs:
         working-directory: extracted-project
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Verify APK version and touch assets
+      - name: Verify APK version and viewer assets
         run: |
           set -euo pipefail
           apk=extracted-project/app/build/outputs/apk/debug/app-debug.apk
           assets=extracted-project/app/src/main/assets
 
           badging="$("${ANDROID_HOME:?}/build-tools/35.0.0/aapt" dump badging "$apk")"
-          grep -Fq "versionCode='2'" <<< "$badging"
-          grep -Fq "versionName='1.1'" <<< "$badging"
+          grep -Fq "versionCode='3'" <<< "$badging"
+          grep -Fq "versionName='1.2'" <<< "$badging"
 
           for file in viewer.html viewer.css viewer.mjs touch-navigation.mjs; do
             unzip -p "$apk" "assets/$file" | cmp - "$assets/$file"
@@ -69,24 +69,26 @@ jobs:
 
           grep -Fq 'installTouchNavigation' "$assets/viewer.mjs"
           grep -Fq 'id="edge-control"' "$assets/viewer.html"
+          grep -Fq 'disableAutoFetch: true' "$assets/viewer.mjs"
+          grep -Fq 'firstPaint = initial.start' "$assets/viewer.mjs"
 
           mkdir -p dist
-          cp "$apk" dist/pdf-reader-v1.1.apk
+          cp "$apk" dist/pdf-reader-v1.2.apk
 
           {
-            echo '### PDF Reader 1.1 — verified APK'
+            echo '### PDF Reader 1.2 — verified APK'
             echo
             echo "Commit: $GITHUB_SHA"
             echo
             echo 'SHA-256 (source ZIP and built APK):'
             echo '```text'
-            sha256sum pdf-reader-touch-v1.1.zip dist/pdf-reader-v1.1.apk
+            sha256sum pdf-reader-v1.2.zip dist/pdf-reader-v1.2.apk
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-reader-v1.1-${{ github.run_number }}-${{ github.run_attempt }}
-          path: dist/pdf-reader-v1.1.apk
+          name: pdf-reader-v1.2-${{ github.run_number }}-${{ github.run_attempt }}
+          path: dist/pdf-reader-v1.2.apk
           if-no-files-found: error
