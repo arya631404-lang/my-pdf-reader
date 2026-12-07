@@ -1,10 +1,10 @@
-name: Build PDF Reader 1.4
+name: Build PDF Reader 1.5
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'pdf-reader-v1.4.zip'
+      - 'pdf-reader-v1.5.zip'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Extract source ZIP
         run: |
-          unzip -q pdf-reader-v1.4.zip -d extracted-project
+          unzip -q pdf-reader-v1.5.zip -d extracted-project
           test -f extracted-project/settings.gradle.kts
 
       - name: Use Google-hosted Maven Central mirror
@@ -60,16 +60,20 @@ jobs:
           assets=extracted-project/app/src/main/assets
 
           badging="$("${ANDROID_HOME:?}/build-tools/35.0.0/aapt" dump badging "$apk")"
-          grep -Fq "versionCode='5'" <<< "$badging"
-          grep -Fq "versionName='1.4'" <<< "$badging"
+          grep -Fq "versionCode='6'" <<< "$badging"
+          grep -Fq "versionName='1.5'" <<< "$badging"
 
           for file in viewer.html viewer.css viewer.mjs touch-navigation.mjs; do
             unzip -p "$apk" "assets/$file" | cmp - "$assets/$file"
           done
 
           grep -Fq 'installTouchNavigation' "$assets/viewer.mjs"
-          grep -Fq 'id="zoom-control"' "$assets/viewer.html"
+          grep -Fq 'DOUBLE_TAP_ZOOM' "$assets/viewer.mjs"
           grep -Fq 'applyZoom' "$assets/viewer.mjs"
+          ! grep -Fq 'zoom-control' "$assets/viewer.html"
+          ! grep -Fq 'zoom-label' "$assets/viewer.mjs"
+          grep -Fq 'rangeChunkSize: 262144' "$assets/viewer.mjs"
+          grep -Fq 'MAX_PIXELS = 500_000' extracted-project/app/src/main/java/com/example/pdfreader/StartupPdfPreview.kt
           grep -Fq 'setSupportZoom(false)' extracted-project/app/src/main/java/com/example/pdfreader/MainActivity.kt
           grep -Fq 'id="edge-control"' "$assets/viewer.html"
           grep -Fq 'disableAutoFetch: true' "$assets/viewer.mjs"
@@ -78,22 +82,22 @@ jobs:
           grep -Fq 'withContext(Dispatchers.IO)' extracted-project/app/src/main/java/com/example/pdfreader/StartupPdfPreview.kt
 
           mkdir -p dist
-          cp "$apk" dist/pdf-reader-v1.4.apk
+          cp "$apk" dist/pdf-reader-v1.5.apk
 
           {
-            echo '### PDF Reader 1.4 — verified APK'
+            echo '### PDF Reader 1.5 — verified APK'
             echo
             echo "Commit: $GITHUB_SHA"
             echo
             echo 'SHA-256 (source ZIP and built APK):'
             echo '```text'
-            sha256sum pdf-reader-v1.4.zip dist/pdf-reader-v1.4.apk
+            sha256sum pdf-reader-v1.5.zip dist/pdf-reader-v1.5.apk
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-reader-v1.4-${{ github.run_number }}-${{ github.run_attempt }}
-          path: dist/pdf-reader-v1.4.apk
+          name: pdf-reader-v1.5-${{ github.run_number }}-${{ github.run_attempt }}
+          path: dist/pdf-reader-v1.5.apk
           if-no-files-found: error
